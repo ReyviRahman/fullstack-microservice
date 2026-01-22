@@ -1,0 +1,11 @@
+# Folder dependency (Sangat berat, jangan di-upload)
+node_modules/
+
+# File environment (Berisi password database, jangan di-upload demi keamanan)
+.env
+
+# Data database (Jika kamu pakai volume lokal)
+mysql_data/
+
+# Log
+npm-debug.log*

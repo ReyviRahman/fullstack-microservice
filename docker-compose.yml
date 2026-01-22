@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  auth-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: auth_db
+
+  master-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: master_db
+
+  transaksi-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: transaksi_db
+
+  auth-service:
+    build: ./auth-service
+    depends_on:
+      - auth-db
+    environment:
+      - DB_HOST=auth-db
+      - DB_USER=root
+      - DB_PASS=rootpassword
+      - DB_NAME=auth_db
+
+  rbac-service:
+    build: ./rbac-service
+    depends_on:
+      - auth-db
+    environment:
+      - DB_HOST=auth-db
+      - DB_USER=root
+      - DB_PASS=rootpassword
+      - DB_NAME=auth_db
+
+  master-service:
+    build: ./master-service
+    depends_on:
+      - master-db
+    environment:
+      - DB_HOST=master-db
+      - DB_USER=root
+      - DB_PASS=rootpassword
+      - DB_NAME=master_db
+
+  transaksi-service:
+    build: ./transaksi-service
+    depends_on:
+      - transaksi-db
+    environment:
+      - DB_HOST=transaksi-db
+      - DB_USER=root
+      - DB_PASS=rootpassword
+      - DB_NAME=transaksi_db
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - master-service 
+      - transaksi-service 
+      - rbac-service 
+
+  phpmyadmin:
+    depends_on:
+      - auth-db
+      - master-db
+      - transaksi-db
+    image: phpmyadmin/phpmyadmin
+    restart: always
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOSTS: auth-db,master-db,transaksi-db
+      MYSQL_ROOT_PASSWORD: rootpassword
