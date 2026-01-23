@@ -1,7 +1,13 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 export default function Sidebar() {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("accessToken"); 
+    navigate("/login", { replace: true });
+  };
 
   // Helper untuk mengecek menu aktif
   const isActive = (path: string) => location.pathname === path;
@@ -40,7 +46,7 @@ export default function Sidebar() {
         />
         
         {/* Logout (Biasanya logic khusus, tidak pakai Link) */}
-        <button onClick={() => alert("Logout...")} className="w-full flex items-center gap-3 px-6 py-3 text-sm font-medium text-blue-100 hover:bg-blue-500 hover:text-white transition-colors">
+        <button onClick={handleLogout} className="w-full flex items-center gap-3 px-6 py-3 text-sm font-medium text-blue-100 hover:bg-blue-500 hover:text-white transition-colors">
           <IconLogout />
           <span>Logout</span>
         </button>

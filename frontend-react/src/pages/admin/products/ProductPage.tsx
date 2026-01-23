@@ -66,7 +66,7 @@ export default function ProductPage() {
     setEditingId(product.id); // Mode Edit (Simpan ID)
     setFormData({
       name: product.name,
-      harga: String(product.harga) // Isi form dengan data lama
+      harga: String(product.harga).split('.')[0] // Isi form dengan data lama
     });
     setIsModalOpen(true);
   };
