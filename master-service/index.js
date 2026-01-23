@@ -9,7 +9,7 @@ app.use((req, res, next) => {
     }
     next();
 });
-
+app.use(express.json());
 // Daftarkan rute setelah middleware keamanan
 app.use('/', masterRoutes);
 
