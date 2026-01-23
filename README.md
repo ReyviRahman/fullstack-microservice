@@ -7,3 +7,6 @@ Project ini menggunakan arsitektur Microservices dengan Node.js, Express, dan Do
 2. Jalankan perintah:
    ```bash
    docker-compose up -d --build
+3. Login Admin menggunakan:
+   username:admin
+   password:12345678
