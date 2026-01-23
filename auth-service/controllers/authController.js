@@ -20,13 +20,13 @@ exports.login = async (req, res) => {
             `SELECT u.*, ur.role 
              FROM users u 
              LEFT JOIN users_role ur ON u.id = ur.user_id 
-             WHERE u.name = ?`, 
+             WHERE u.username = ?`, 
             [username]
         );
 
         // --- 2. HTTP 401: Unauthorized (User Tidak Ditemukan) ---
         if (users.length === 0) {
-            return res.status(401).json({ message: "Username atau password salah" });
+            return res.status(403).json({ message: "Username atau password salah" });
         }
 
         const user = users[0];
@@ -43,9 +43,8 @@ exports.login = async (req, res) => {
         // --- 5. VERIFIKASI PASSWORD (BCRYPT) ---
         const isMatch = await bcrypt.compare(password, user.password);
         
-        // --- HTTP 401: Unauthorized (Password Salah) ---
         if (!isMatch) {
-            return res.status(401).json({ message: "Username atau password salah" });
+            return res.status(403).json({ message: "Username atau password salah" });
         }
 
         // --- 6. BUAT JWT PAYLOAD (SESUAI SOAL) ---
@@ -136,7 +135,7 @@ exports.refreshToken = async (req, res) => {
     const refreshToken = req.cookies.refreshToken;
 
     if (!refreshToken) {
-        return res.status(401).json({ message: "Sesi habis, silakan login ulang" });
+        return res.status(403).json({ message: "Sesi habis, silakan login ulang" });
     }
 
     try {

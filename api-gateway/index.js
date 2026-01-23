@@ -6,6 +6,68 @@ const jwt = require('jsonwebtoken');
 const app = express();
 const JWT_SECRET = 'your-super-secret-key'; 
 
+// --- 2. DYNAMIC RBAC MIDDLEWARE (Sesuai Request Tabel) ---
+const rbacMiddleware = (req, res, next) => {
+    // Jika tidak ada user (misal rute public), skip check role
+    if (!req.user) return next(); 
+
+    const { role } = req.user; // Ambil role dari token (ADMIN / PEMBELI)
+    const method = req.method; // GET, POST, PUT, DELETE
+    const url = req.url;       // /products, /cart, dll
+
+    // --- A. MODULE USERS (Service RBAC) ---
+    // Aturan: Semua method (GET, POST, PUT, DELETE) hanya untuk ADMIN
+    if (url.includes('/users') || url.includes('_users')) {
+        if (role !== 'ADMIN') {
+            return res.status(403).json({ message: "Akses Ditolak: Hanya ADMIN boleh kelola User" });
+        }
+    }
+
+    // --- B. MODULE PRODUCTS (Master Service) ---
+    if (url.includes('/products')) {
+        // 1. GET: Boleh ADMIN dan PEMBELI
+        if (method === 'GET') {
+            if (!['ADMIN', 'PEMBELI'].includes(role)) {
+                return res.status(403).json({ message: "Akses Ditolak" });
+            }
+        } 
+        // 2. POST, PUT, DELETE: Hanya ADMIN
+        else if (['POST', 'PUT', 'DELETE'].includes(method)) {
+            if (role !== 'ADMIN') {
+                return res.status(403).json({ message: "Akses Ditolak: Hanya ADMIN boleh ubah Data Produk" });
+            }
+        }
+    }
+
+    // --- C. MODULE CART & CHECKOUT (Transaksi Service) ---
+    // Aturan: Hanya PEMBELI
+    if (url.includes('/cart') || url.includes('/checkout')) {
+        if (role !== 'PEMBELI') {
+            return res.status(403).json({ message: "Akses Ditolak: Fitur ini khusus PEMBELI" });
+        }
+    }
+
+    // --- D. MODULE TRANSACTIONS (Transaksi Service) ---
+    if (url.includes('/transactions')) {
+        // 1. PUT .../pay (Verifikasi Bayar): Hanya ADMIN
+        // Kita cek apakah URL mengandung kata '/pay' dan method-nya PUT
+        if (method === 'PUT' && url.includes('/pay')) {
+            if (role !== 'ADMIN') {
+                return res.status(403).json({ message: "Akses Ditolak: Hanya ADMIN boleh verifikasi pembayaran" });
+            }
+        }
+        // 2. GET (Lihat Riwayat): Hanya PEMBELI (Sesuai request kamu)
+        else if (method === 'GET') {
+            if (role !== 'PEMBELI') {
+                return res.status(403).json({ message: "Akses Ditolak: Hanya PEMBELI boleh lihat transaksinya" });
+            }
+        }
+    }
+
+    // Jika lolos semua pengecekan di atas, lanjut ke Proxy
+    next();
+};
+
 const authMiddleware = (req, res, next) => {
     // ByPass untuk Rute Public
     if (req.url.includes('/login') || req.url.includes('/refresh-token')) {
@@ -36,10 +98,11 @@ const authMiddleware = (req, res, next) => {
 app.use(cors({
     origin: 'http://localhost:5173', 
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true
 }));
 
-app.use('/api', authMiddleware, createProxyMiddleware({
+app.use('/api', authMiddleware, rbacMiddleware, createProxyMiddleware({
     changeOrigin: true,
     on: {
         proxyReq: (proxyReq, req, res) => {
